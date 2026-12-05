@@ -18,8 +18,16 @@ services:
       - traefik.http.middlewares.opinionlens-ratelimit.ratelimit.average=5
       - traefik.http.middlewares.opinionlens-ratelimit.ratelimit.period=1s
       - traefik.http.middlewares.opinionlens-ratelimit.ratelimit.burst=10
+      # Default: the whole app is public
       - traefik.http.routers.opinionlens-http.middlewares=opinionlens-ratelimit@docker
-      - traefik.http.routers.opinionlens-http.middlewares=authelia@docker
+      - vps.auth.opinionlens-http=public
+      # Exception: the admin page, model management and metrics need an Authelia
+      # login (Prometheus scrapes metrics directly over docker-net)
+      - traefik.http.routers.opinionlens-admin.rule=Host(`opinionlens.abdelazizwf.dev`) && (PathPrefix(`/admin`) || PathRegexp(`^/api/v[1-9]/models`) || PathPrefix(`/metrics`) || PathPrefix(`/api/v1/metrics`))
+      - traefik.http.routers.opinionlens-admin.entrypoints=websecure
+      - traefik.http.routers.opinionlens-admin.tls.certresolver=myresolver
+      - traefik.http.routers.opinionlens-admin.priority=100
+      - traefik.http.routers.opinionlens-admin.middlewares=opinionlens-ratelimit@docker,authelia@docker
 
 networks:
   docker-net:
